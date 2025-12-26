@@ -1,0 +1,105 @@
+﻿create schema  if not exists pandemic;
+
+
+use pandemic ;
+
+
+select * from infectious_cases;
+
+
+CREATE TABLE if not exists countries 
+( country_id INT auto_increment  PRIMARY KEY, 
+name VARCHAR(50) not null,
+code VARCHAR(50) not null
+);
+
+
+
+
+INSERT INTO countries (name, code)
+SELECT DISTINCT entity, code
+FROM infectious_cases;
+
+
+select * from countries;
+
+
+ALTER TABLE infectious_cases
+ADD COLUMN country_id INT;
+
+
+SET SQL_SAFE_UPDATES = 0;
+UPDATE infectious_cases 
+JOIN countries 
+  ON infectious_cases.entity = countries.name
+ AND infectious_cases.code = countries.code
+SET infectious_cases.country_id = countries.country_id;
+
+
+SELECT *
+FROM infectious_cases;
+
+
+ALTER TABLE infectious_cases
+ADD FOREIGN KEY (country_id) REFERENCES countries(country_id);
+
+
+ALTER TABLE infectious_cases
+DROP COLUMN entity,
+DROP COLUMN code;
+
+
+select * from infectious_cases;
+SELECT COUNT(*) FROM infectious_cases;
+
+
+select country_id from infectious_cases;
+
+
+
+
+SELECT  country_id, AVG(Number_rabies) as AVG_rabies,   
+min(Number_rabies) as min_rabies, 
+max(Number_rabies) as max_rabies, 
+sum(Number_rabies)  as sum_rabies
+from infectious_cases
+WHERE Number_rabies IS NOT NULL AND Number_rabies <> ''
+group by country_id
+order by AVG_rabies desc
+limit 10;
+
+
+
+
+SELECT MAKEDATE(year, 1) ,  CURDATE(), 
+TIMESTAMPDIFF(        YEAR, MAKEDATE(year, 1), CURDATE())as diff   from infectious_cases;        
+
+
+
+
+
+
+DELIMITER //
+
+
+CREATE FUNCTION Calculatediff(input_year Year)
+RETURNS INT
+DETERMINISTIC 
+NO SQL
+BEGIN
+    DECLARE result INT;
+    SET result =TIMESTAMPDIFF(        YEAR, MAKEDATE(input_year, 1), CURDATE());
+    RETURN result;
+END //
+
+
+DELIMITER ;
+
+
+
+
+DROP FUNCTION IF EXISTS Calculatediff;
+
+
+SELECT Year, CalculateDiff(Year)
+FROM infectious_cases;
